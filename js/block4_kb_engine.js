@@ -17,7 +17,7 @@ window.BMKB = (function () {
 
   // Tab 2: Architectural Solutions
   let solCat = 'all';
-  let activeSolId = 'angles';
+  let activeSolId = 'manuform_system';
 
   // Tab 2: Map & Objects
   let activeTerritory = 'all';
@@ -202,19 +202,16 @@ window.BMKB = (function () {
     const cur = list.find((s) => s.id === activeSolId) || list[0] || allSolutions[0];
     if (!cur) return '';
     const linkedObjs = data.objects.filter((o) => (cur.objects || []).includes(o.id));
-    const albumHref = data.albumUrl || 'https://read.bookflip.ru/v/01a08a3b-4c4e-7896-a79d-615d566a0451';
 
     return `
-      <div class="kb-sol-head">
-        <div class="kb-filter-row" style="margin-bottom: 0;">
-          ${[
-            ['all', `Все (${allSolutions.length})`],
-            ['masonry', 'Кладки и рельеф'],
-            ['geometry', 'Углы и радиусы'],
-            ['functional', 'Функциональные узлы'],
-          ].map(([id, lbl]) => `<button class="kb-pill ${solCat === id ? 'is-active' : ''}" data-sol-cat="${id}">${lbl}</button>`).join('')}
-        </div>
-        <a class="kb-album-link" href="${albumHref}" target="_blank" rel="noopener">Альбом фасадных решений ↗</a>
+      <div class="kb-filter-row">
+        ${[
+          ['all', `Все (${allSolutions.length})`],
+          ['system', 'Системы и модули'],
+          ['geometry', 'Углы и радиусы'],
+          ['masonry', 'Кладки и рельеф'],
+          ['architecture', 'Архитектурные узлы'],
+        ].map(([id, lbl]) => `<button class="kb-pill ${solCat === id ? 'is-active' : ''}" data-sol-cat="${id}">${lbl}</button>`).join('')}
       </div>
 
       <div class="kb-focus-card">
@@ -236,8 +233,8 @@ window.BMKB = (function () {
           ${
             linkedObjs.length > 0
               ? `<div class="kb-linked-row">
-                  <span class="kb-muted-lbl">Примеры объектов:</span>
-                  ${linkedObjs.map((o) => `<button class="kb-link-chip" data-jump-obj="${o.id}">${o.name} →</button>`).join('')}
+                  <span class="kb-muted-lbl">Реализовано на объектах (${linkedObjs.length}):</span>
+                  ${linkedObjs.map((o) => `<button class="kb-link-chip" data-jump-obj="${o.id}">${escapeHtml(o.name)} · ${escapeHtml(o.city)} →</button>`).join('')}
                 </div>`
               : ''
           }
@@ -254,7 +251,7 @@ window.BMKB = (function () {
             <div class="kb-coll-meta">
               <div class="kb-coll-art">${escapeHtml(s.catLabel)}</div>
               <div class="kb-coll-name">${escapeHtml(s.title)}</div>
-              <div class="kb-coll-tag">${escapeHtml(s.codes[0] || '')}</div>
+              <div class="kb-coll-tag">${(s.objects || []).length} объ. · ${escapeHtml(s.codes[0] || '')}</div>
             </div>
           </button>
         `).join('')}
@@ -272,12 +269,13 @@ window.BMKB = (function () {
     return `
       <div class="kb-filter-row">
         ${[
-          ['all', 'Все (8)'],
+          ['all', `Все (${data.collections.length})`],
           ['smooth', 'Гладкая'],
           ['relief', 'Рельефная'],
           ['narrow', 'Узкий формат'],
           ['riegel', 'Ригель'],
           ['bavarian', 'Баварская'],
+          ['historic', 'Исторический'],
         ].map(([id, lbl]) => `<button class="kb-pill ${collTag === id ? 'is-active' : ''}" data-coll-tag="${id}">${lbl}</button>`).join('')}
       </div>
 
@@ -342,6 +340,7 @@ window.BMKB = (function () {
 
     const counts = {};
     data.territories.forEach((t) => { counts[t.id] = data.objects.filter((o) => o.territory === t.id).length; });
+    const objSolutions = (data.archSolutions || []).filter((s) => (s.objects || []).includes(obj.id));
 
     return `
       <div class="kb-map-layout">
@@ -421,6 +420,14 @@ window.BMKB = (function () {
               <div><small>Система НФС</small><strong>${escapeHtml(obj.nfs)}</strong></div>
             </div>
             <p class="kb-focus-story" style="font-size: 0.9rem;">${escapeHtml(obj.story)}</p>
+            ${
+              objSolutions.length > 0
+                ? `<div class="kb-linked-row" style="margin-bottom: 0.85rem;">
+                    <span class="kb-muted-lbl">Архитектурные решения:</span>
+                    ${objSolutions.map((s) => `<button class="kb-link-chip" data-jump-sol="${s.id}">${escapeHtml(s.title)} →</button>`).join('')}
+                  </div>`
+                : ''
+            }
             <button class="bm-btn bm-btn--sm" data-jump-coll="${obj.collectionId}">Открыть коллекцию →</button>
           </div>
         </div>
@@ -712,6 +719,9 @@ window.BMKB = (function () {
     });
     container.querySelectorAll('[data-jump-obj]').forEach((btn) => {
       btn.addEventListener('click', () => { activeTab = 'map'; activeTerritory = 'all'; activeObjId = btn.dataset.jumpObj; render(); });
+    });
+    container.querySelectorAll('[data-jump-sol]').forEach((btn) => {
+      btn.addEventListener('click', () => { activeTab = 'solutions'; solCat = 'all'; activeSolId = btn.dataset.jumpSol; render(); });
     });
     container.querySelectorAll('[data-jump-coll]').forEach((btn) => {
       btn.addEventListener('click', () => { activeTab = 'collections'; collTag = 'all'; activeCollId = btn.dataset.jumpColl; render(); });

@@ -506,34 +506,6 @@
 }
 
 /* Architectural Solutions Tab */
-.kb-sol-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-
-.kb-album-link {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.44rem 0.95rem;
-  border-radius: var(--radius-pill);
-  background: var(--bm-graphite);
-  color: var(--bm-white);
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background var(--dur-fast), transform var(--dur-fast);
-}
-
-.kb-album-link:hover {
-  background: var(--bm-teal);
-  transform: translateY(-1px);
-}
-
 .kb-sol-bullets {
   margin: 0.75rem 0;
   padding-left: 1.15rem;
@@ -594,9 +566,6 @@
   .kb-fab-text {
     writing-mode: horizontal-tb;
     letter-spacing: 0;
-  }
-  .kb-sol-head {
-    align-items: flex-start;
   }
   .kb-drawer {
     top: 4vh;
