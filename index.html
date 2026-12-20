@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Борисовские Мануфактуры — Интерактивный тренажер продаж и презентации</title>
+  <link rel="stylesheet" href="css/fonts.css" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/block1.css" />
+  <link rel="stylesheet" href="css/block2.css" />
+  <link rel="stylesheet" href="css/block3.css" />
+</head>
+<body>
+
+  <!-- Signature Masonry Stepped Transition Curtain -->
+  <div id="bm-curtain" class="bm-curtain" aria-hidden="true">
+    <div class="bm-curtain-strip"></div>
+    <div class="bm-curtain-strip"></div>
+    <div class="bm-curtain-strip"></div>
+    <div class="bm-curtain-strip"></div>
+  </div>
+
+  <!-- Persistent Architectural Header -->
+  <header class="bm-topbar">
+    <div class="bm-brand" data-nav="hub" role="button" tabindex="0" aria-label="На главную">
+      <!-- Authentic BM Crown-Shield Heraldic Monogram SVG -->
+      <svg viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 8L20 15L32 7L44 15L56 8V43C56 57.5 45.2 68 32 70C18.8 68 8 57.5 8 43V8Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter"/>
+        <line x1="8" y1="21" x2="56" y2="21" stroke="currentColor" stroke-width="3"/>
+        <line x1="12" y1="54" x2="52" y2="54" stroke="currentColor" stroke-width="2.6"/>
+        <!-- Stylized Б & М interlocking monogram -->
+        <path d="M16 54V31L26 39L32 33L38 39L48 31V54" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"/>
+        <path d="M25 27H39M25 27V49H35C39.2 49 41.5 46.5 41.5 43C41.5 39.5 39.2 37.5 35 37.5H25" stroke="currentColor" stroke-width="2.6" stroke-linejoin="miter"/>
+      </svg>
+      <div class="bm-brand-text">
+        <span class="bm-brand-title">Борисовские Мануфактуры</span>
+        <span class="bm-brand-sub">Академия корпоративных продаж</span>
+      </div>
+    </div>
+
+    <nav class="bm-nav" aria-label="Разделы тренажера">
+      <button class="bm-nav-btn is-active" data-nav="hub">Главная</button>
+      <button class="bm-nav-btn" data-nav="block1">
+        Блок 1 · Обучение
+        <span id="nav-b1-badge" class="bm-nav-badge">0/8</span>
+      </button>
+      <button class="bm-nav-btn" data-nav="block2">
+        Блок 2 · Кейс-диалог
+        <span id="nav-b2-badge" class="bm-nav-badge">Кейс</span>
+      </button>
+      <button class="bm-nav-btn" data-nav="block3">
+        Блок 3 · Риторика
+        <span id="nav-b3-badge" class="bm-nav-badge">0/4</span>
+      </button>
+    </nav>
+
+    <div class="bm-topbar-meta">
+      <div class="bm-progress-pill" title="Общий прогресс обучения">
+        <span>Прогресс</span>
+        <div class="bm-progress-bar-mini"><span id="global-progress-fill" style="width: 0%"></span></div>
+        <strong id="global-progress-pct">0%</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 0: HUB ==================== -->
+  <main id="view-hub" class="bm-view">
+    <section class="hub-hero">
+      <div class="hub-hero-inner">
+        <div>
+          <div class="bm-kicker" style="color: var(--bm-ash); margin-bottom: 1rem;">
+            Интерактивный курс и симулятор переговоров · 2026
+          </div>
+          <div class="stepped-title">
+            <span class="stepped-title-line">Авторские</span>
+            <span class="stepped-title-line">фасадные</span>
+            <span class="stepped-title-line">решения</span>
+          </div>
+          <p class="hub-hero-lead">
+            Короткие наглядные карточки, 3D-сборка <strong>МАНУФОРМ</strong>, живые переговоры и тренировка речи — без длинных лонгридов.
+          </p>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button class="bm-btn bm-btn--primary" data-nav="block1">Начать обучение →</button>
+            <button class="bm-btn bm-btn--light" data-nav="block2">Кейс-диалог</button>
+            <button class="bm-btn bm-btn--light" data-nav="block3">Риторика МАНУФОРМ</button>
+          </div>
+        </div>
+
+        <div class="hub-hero-visual">
+          <img src="assets/images/hero_cover.jpg" alt="Авторские фасадные решения Борисовские Мануфактуры" class="stepped-photo-mask" />
+          <div class="hub-hero-caption">Дизайн-код презентации БМ · Реальные объекты</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="hub-blocks">
+      <div class="hub-section-head">
+        <div>
+          <div class="bm-kicker">Программа тренажера</div>
+          <h2 class="bm-serif" style="font-size: var(--text-2xl); margin-top: 0.35rem;">Три этапа подготовки руководителя проекта</h2>
+        </div>
+        <button id="btn-reset-progress" class="bm-btn bm-btn--sm" title="Сбросить сохраненный прогресс">Сбросить прогресс</button>
+      </div>
+
+      <div class="hub-grid">
+        <!-- Card Block 1 -->
+        <article class="hub-card">
+          <div class="hub-card-media">
+            <img src="assets/images/foriver_main.jpg" alt="ЖК FORIVER — Модульная панель Брик Амараж" />
+            <span class="hub-card-tag">Блок 01 · Анимированное обучение</span>
+          </div>
+          <div class="hub-card-body">
+            <h3 class="hub-card-title">Презентация продукта</h3>
+            <p style="color: var(--bm-graphite-soft); font-size: 0.92rem;">
+              8 коротких колод слайдов: 3D-сборка <strong>МАНУФОРМ</strong>, объекты FORIVER / FØRST / CHAMPINE, декор, ТЭО и квиз — по одному экрану за шаг.
+            </p>
+            <div class="hub-card-footer">
+              <span id="hub-b1-status" class="hub-stat">Пройдено модулей: 0 из 8</span>
+              <button class="bm-btn bm-btn--dark bm-btn--sm" data-nav="block1">Открыть →</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card Block 2 -->
+        <article class="hub-card hub-card--dark">
+          <div class="hub-card-media">
+            <img src="assets/images/champine_main.jpg" alt="Сложные угловые элементы и авторская архитектура" />
+            <span class="hub-card-tag">Блок 02 · Диалоговый симулятор</span>
+          </div>
+          <div class="hub-card-body">
+            <h3 class="hub-card-title">Кейс: ЖК «Страна Заречная»</h3>
+            <p style="color: rgba(243, 241, 236, 0.82); font-size: 0.92rem;">
+              4 ветвящихся сценария переговоров с РП, ГАП и Закупками: сбор вводных, возражения, карточка ПФ и чек-лист аттестации.
+            </p>
+            <div class="hub-card-footer">
+              <span id="hub-b2-status" class="hub-stat">Статус: не пройден</span>
+              <button class="bm-btn bm-btn--primary bm-btn--sm" data-nav="block2">Начать →</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card Block 3 -->
+        <article class="hub-card hub-card--teal">
+          <div class="hub-card-media">
+            <img src="assets/images/manuform_1r3_assembly.jpg" alt="Сборка модульной системы МАНУФОРМ — риторика презентации" />
+            <span class="hub-card-tag">Блок 03 · Риторика и артикуляция</span>
+          </div>
+          <div class="hub-card-body">
+            <h3 class="hub-card-title">Риторика МАНУФОРМ</h3>
+            <p style="color: var(--bm-graphite-soft); font-size: 0.92rem;">
+              4 лаборатории в режиме карточек: паузы и интонации, смысловые ударения, суфлёр темпо-ритма и дикционная студия.
+            </p>
+            <div class="hub-card-footer">
+              <span id="hub-b3-status" class="hub-stat">Пройдено лабораторий: 0 из 4</span>
+              <button class="bm-btn bm-btn--primary bm-btn--sm" data-nav="block3">Открыть →</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 1: BLOCK 1 ==================== -->
+  <section id="view-block1" class="bm-view hidden"></section>
+
+  <!-- ==================== VIEW 2: BLOCK 2 ==================== -->
+  <section id="view-block2" class="bm-view hidden"></section>
+
+  <!-- ==================== VIEW 3: BLOCK 3 ==================== -->
+  <section id="view-block3" class="bm-view hidden"></section>
+
+  <!-- Architectural Fullscreen Lightbox -->
+  <div id="bm-lightbox" class="bm-lightbox hidden" role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+    <button id="bm-lightbox-close" class="bm-lightbox-close" aria-label="Закрыть просмотр">×</button>
+    <div class="bm-lightbox-inner">
+      <img id="bm-lightbox-img" src="" alt="" />
+      <div id="bm-lightbox-caption" class="bm-lightbox-caption"></div>
+    </div>
+  </div>
+
+  <script src="js/scorm_bridge.js"></script>
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/bm_3d_core.js"></script>
+  <script src="js/block1_data.js"></script>
+  <script src="js/manuform_animator.js"></script>
+  <script src="js/piecetile_animator.js"></script>
+  <script src="js/block1_engine.js"></script>
+  <script src="js/block2_case_data.js"></script>
+  <script src="js/block2_cases_extra.js"></script>
+  <script src="js/block2_engine.js"></script>
+  <script src="js/block3_data.js"></script>
+  <script src="js/block3_engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

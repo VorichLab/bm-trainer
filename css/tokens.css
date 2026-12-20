@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Борисовские Мануфактуры — Design System Tokens
+   Строго по дизайн-коду презентации «БМ Авторские фасадные решения»
+   ========================================================================== */
+
+:root {
+  /* Warm & Friendly Architectural Palette (BM DNA softened) */
+  --bm-graphite: #2C2B29;
+  --bm-charcoal: #222120;
+  --bm-graphite-soft: #4A4845;
+  --bm-concrete: #F3F1EC;
+  --bm-concrete-light: #F8F7F4;
+  --bm-stone: #E5E1D9;
+  --bm-ash: #9E9B95;
+  --bm-ash-dark: #6D6A64;
+  --bm-teal: #2F5C58;
+  --bm-teal-dark: #234744;
+  --bm-teal-light: #467D78;
+  --bm-teal-tint: rgba(47, 92, 88, 0.09);
+  --bm-white: #FFFFFF;
+  --bm-offwhite: #FAF9F6;
+
+  /* Architectural Semantic Feedback Colors (muted, never neon) */
+  --bm-ok: #2F5C58;
+  --bm-ok-bg: rgba(47, 92, 88, 0.11);
+  --bm-warn: #A3623F;
+  --bm-warn-bg: rgba(163, 98, 63, 0.12);
+  --bm-err: #944040;
+  --bm-err-bg: rgba(148, 64, 64, 0.11);
+
+  /* Typography */
+  --font-display: 'TT Ramillas', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Helvetica Neue', 'Inter', Arial, -apple-system, sans-serif;
+
+  /* Type Scale */
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.96rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(1.65rem, 2.5vw, 2.25rem);
+  --text-3xl: clamp(2rem, 3.6vw, 3rem);
+  --text-hero: clamp(2.2rem, 4.4vw, 3.5rem);
+
+  /* Soft Friendly Geometry & Delicate Shadows */
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --border-light: 1px solid rgba(44, 43, 41, 0.10);
+  --border-dark: 1px solid rgba(255, 255, 255, 0.14);
+  --border-strong: 1px solid rgba(44, 43, 41, 0.22);
+  --shadow-sm: 0 2px 12px rgba(34, 33, 32, 0.05);
+  --shadow-md: 0 12px 32px rgba(34, 33, 32, 0.09);
+
+  /* Motion */
+  --ease-arch: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 200ms;
+  --dur-med: 420ms;
+  --dur-slow: 700ms;
+
+  /* Layout */
+  --topbar-h: 64px;
+  --container-max: 1360px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  background: var(--bm-graphite);
+  color: var(--bm-graphite);
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--bm-graphite);
+  background: var(--bm-concrete);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button, input, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+/* Editorial Display Headings */
+.bm-serif {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.04;
+}
+
+.bm-kicker {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--bm-teal);
+}
+
+.bm-muted {
+  color: var(--bm-ash-dark);
+}
+
+/* Signature hollow-square architectural bullet (like PDF Wingdings ❏) */
+.bm-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.bm-list li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.bm-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.48em;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--bm-teal);
+}
+
+.bm-list--light li::before {
+  background: var(--bm-teal-light);
+}
+
+/* Friendly Rounded Buttons */
+.bm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.4rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  border-radius: var(--radius);
+  border: 1.5px solid rgba(44, 43, 41, 0.22);
+  background: var(--bm-white);
+  color: var(--bm-graphite);
+  transition: background var(--dur-fast) var(--ease-arch),
+              color var(--dur-fast) var(--ease-arch),
+              border-color var(--dur-fast) var(--ease-arch),
+              box-shadow var(--dur-fast) var(--ease-arch),
+              transform var(--dur-fast) var(--ease-arch);
+}
+
+.bm-btn:hover:not(:disabled) {
+  background: var(--bm-graphite);
+  border-color: var(--bm-graphite);
+  color: var(--bm-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.bm-btn--primary {
+  background: var(--bm-teal);
+  border-color: var(--bm-teal);
+  color: var(--bm-white);
+}
+
+.bm-btn--primary:hover:not(:disabled) {
+  background: var(--bm-teal-dark);
+  border-color: var(--bm-teal-dark);
+  color: var(--bm-white);
+}
+
+.bm-btn--dark {
+  background: var(--bm-graphite);
+  border-color: var(--bm-graphite);
+  color: var(--bm-white);
+}
+
+.bm-btn--dark:hover:not(:disabled) {
+  background: var(--bm-teal);
+  border-color: var(--bm-teal);
+}
+
+.bm-btn--light {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--bm-white);
+}
+
+.bm-btn--light:hover:not(:disabled) {
+  background: var(--bm-offwhite);
+  border-color: var(--bm-offwhite);
+  color: var(--bm-graphite);
+}
+
+.bm-btn--sm {
+  padding: 0.5rem 0.95rem;
+  font-size: var(--text-xs);
+  border-radius: var(--radius-sm);
+}
+
+.bm-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Shared Deck Navigation Bar (Block 1 & Block 3) */
+.bm-deck-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.bm-deck-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bm-deck-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(44, 43, 41, 0.18);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-arch);
+}
+
+.bm-deck-dot.is-done {
+  background: rgba(47, 92, 88, 0.45);
+}
+
+.bm-deck-dot.is-active {
+  width: 26px;
+  background: var(--bm-teal);
+}
+
+/* Utility */
+.hidden {
+  display: none !important;
+}

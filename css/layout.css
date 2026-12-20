@@ -1,0 +1,518 @@
+/* ==========================================================================
+   Борисовские Мануфактуры — Layout, Topbar, Masonry Curtain & Hub
+   ========================================================================== */
+
+/* Top Persistent Architectural Header */
+.bm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--topbar-h);
+  background: var(--bm-graphite);
+  color: var(--bm-white);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  gap: 1.5rem;
+}
+
+.bm-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  color: var(--bm-white);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bm-brand svg {
+  width: 34px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.bm-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.bm-brand-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.bm-brand-sub {
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bm-ash);
+  margin-top: 2px;
+}
+
+.bm-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 100%;
+}
+
+.bm-nav-btn {
+  height: 38px;
+  padding: 0 1rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid transparent;
+  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bm-nav-btn:hover {
+  color: var(--bm-white);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bm-nav-btn.is-active {
+  color: var(--bm-white);
+  background: var(--bm-teal);
+  border-color: var(--bm-teal-light);
+}
+
+.bm-nav-badge {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--bm-white);
+  letter-spacing: 0.02em;
+}
+
+.bm-topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: var(--text-xs);
+  color: var(--bm-ash);
+}
+
+.bm-progress-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--bm-concrete);
+}
+
+.bm-progress-bar-mini {
+  width: 64px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  position: relative;
+}
+
+.bm-progress-bar-mini > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--bm-teal-light);
+  transition: width 0.5s var(--ease-arch);
+}
+
+/* Signature Masonry Stepped Transition Curtain */
+.bm-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+}
+
+.bm-curtain-strip {
+  background: var(--bm-charcoal);
+  transform: translateX(-101%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.bm-curtain-strip:nth-child(2) { background: var(--bm-graphite); }
+.bm-curtain-strip:nth-child(3) { background: var(--bm-teal-dark); }
+.bm-curtain-strip:nth-child(4) { background: var(--bm-graphite); }
+
+.bm-curtain.is-animating .bm-curtain-strip {
+  animation: masonrySwipe 620ms var(--ease-arch) forwards;
+}
+
+.bm-curtain.is-animating .bm-curtain-strip:nth-child(1) { animation-delay: 0ms; }
+.bm-curtain.is-animating .bm-curtain-strip:nth-child(2) { animation-delay: 45ms; }
+.bm-curtain.is-animating .bm-curtain-strip:nth-child(3) { animation-delay: 90ms; }
+.bm-curtain.is-animating .bm-curtain-strip:nth-child(4) { animation-delay: 25ms; }
+
+@keyframes masonrySwipe {
+  0%   { transform: translateX(-101%); }
+  45%  { transform: translateX(0%); }
+  55%  { transform: translateX(0%); }
+  100% { transform: translateX(101%); }
+}
+
+/* ==========================================================================
+   HUB (Start Screen — Inspired directly by Slide 1 & Slide 2)
+   ========================================================================== */
+.bm-view {
+  min-height: calc(100vh - var(--topbar-h));
+}
+
+.hub-hero {
+  background: var(--bm-graphite);
+  color: var(--bm-white);
+  position: relative;
+  overflow: hidden;
+  padding: 2rem 2rem 2.25rem;
+  border-bottom: 3px solid var(--bm-teal);
+}
+
+.hub-hero-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 2.25rem;
+  align-items: center;
+}
+
+/* Stepped Light Concrete Title Strips (warm & rounded) */
+.stepped-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 1.1rem;
+}
+
+.stepped-title-line {
+  background: var(--bm-offwhite);
+  color: var(--bm-graphite);
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.04;
+  padding: 0.08em 0.5em 0.06em 0.28em;
+  border-radius: 6px;
+  display: inline-block;
+  opacity: 0;
+  transform: translateX(-24px);
+  animation: slideStripIn 600ms var(--ease-arch) forwards;
+}
+
+.stepped-title-line:nth-child(1) { padding-right: 0.9em; animation-delay: 60ms; }
+.stepped-title-line:nth-child(2) { padding-right: 0.55em; animation-delay: 140ms; }
+.stepped-title-line:nth-child(3) { padding-right: 0.35em; animation-delay: 220ms; }
+
+@keyframes slideStripIn {
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.hub-hero-lead {
+  color: rgba(243, 241, 236, 0.88);
+  max-width: 560px;
+  margin-bottom: 1.35rem;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+/* Soft Rounded Architectural Photo */
+.hub-hero-visual {
+  position: relative;
+  height: 240px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.stepped-photo-mask {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  animation: fadeZoomIn 900ms var(--ease-arch) forwards;
+}
+
+@keyframes fadeZoomIn {
+  from { opacity: 0; transform: scale(1.05); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.hub-hero-caption {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(34, 33, 32, 0.82);
+  color: var(--bm-offwhite);
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+/* Three Main Trainer Cards */
+.hub-blocks {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 2rem 2rem 3rem;
+}
+
+.hub-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.35rem;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--border-light);
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.hub-card {
+  background: var(--bm-white);
+  border: var(--border-light);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: transform var(--dur-med) var(--ease-arch), box-shadow var(--dur-med) var(--ease-arch);
+}
+
+.hub-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.hub-card--dark {
+  background: var(--bm-graphite);
+  color: var(--bm-white);
+  border-color: transparent;
+}
+
+.hub-card--teal {
+  border-top: 4px solid var(--bm-teal);
+}
+
+.hub-card-media {
+  height: 165px;
+  position: relative;
+  overflow: hidden;
+  background: var(--bm-charcoal);
+}
+
+.hub-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease-arch);
+}
+
+.hub-card:hover .hub-card-media img {
+  transform: scale(1.04);
+}
+
+.hub-card-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(47, 92, 88, 0.92);
+  color: var(--bm-white);
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.hub-card-body {
+  padding: 1.4rem 1.5rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hub-card-title {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+}
+
+.hub-card-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.hub-card--dark .hub-card-footer {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+.hub-stat {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--bm-ash-dark);
+}
+
+.hub-card--dark .hub-stat {
+  color: var(--bm-ash);
+}
+
+/* Responsive */
+@media (max-width: 1080px) {
+  .hub-hero-inner,
+  .hub-grid {
+    grid-template-columns: 1fr;
+  }
+  .hub-hero-visual {
+    height: 300px;
+  }
+  .bm-topbar {
+    padding: 0 1rem;
+  }
+  .bm-topbar-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .bm-topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 0.6rem 1rem;
+    gap: 0.5rem;
+  }
+  .bm-nav {
+    width: 100%;
+    overflow-x: auto;
+    height: 44px;
+    gap: 0.1rem;
+  }
+  .bm-nav-btn {
+    padding: 0 0.65rem;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .bm-nav-badge {
+    display: none;
+  }
+  .hub-hero {
+    padding: 2rem 1rem 2.5rem;
+  }
+  .hub-blocks {
+    padding: 2rem 1rem 3rem;
+  }
+  .hub-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .hub-card-body {
+    padding: 1.35rem;
+  }
+}
+
+/* Architectural Fullscreen Lightbox */
+.bm-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(24, 22, 22, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  animation: fadeInLB 220ms ease;
+}
+
+@keyframes fadeInLB {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.bm-lightbox-inner {
+  max-width: 92vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.bm-lightbox-inner img {
+  max-width: 92vw;
+  max-height: 80vh;
+  object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--bm-charcoal);
+}
+
+.bm-lightbox-caption {
+  color: var(--bm-concrete);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.bm-lightbox-close {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.5rem;
+  width: 44px;
+  height: 44px;
+  background: var(--bm-graphite);
+  color: var(--bm-white);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 1.75rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--dur-fast);
+}
+
+.bm-lightbox-close:hover {
+  background: var(--bm-teal);
+}
+
+@media print {
+  .bm-topbar, .bm-curtain, .bm-lightbox {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

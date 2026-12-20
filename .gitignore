@@ -1,0 +1,5 @@
+.DS_Store
+transcripts/
+docs/
+*.log
+node_modules/

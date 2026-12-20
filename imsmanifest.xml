@@ -1,0 +1,42 @@
+<?xml version="1.0" standalone="no" ?>
+<manifest identifier="com.borisovskie.manufactury.trainer.v2" version="1.0"
+  xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <metadata>
+    <schema>ADL SCORM</schema>
+    <schemaversion>1.2</schemaversion>
+  </metadata>
+  <organizations default="BM_ORG">
+    <organization identifier="BM_ORG">
+      <title>Борисовские Мануфактуры — Интерактивный тренажер продаж v2.0</title>
+      <item identifier="BM_ITEM_1" identifierref="BM_RES_1">
+        <title>Авторские фасадные решения и диалоговые кейсы</title>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="BM_RES_1" type="webcontent" adlcp:scormtype="sco" href="index.html">
+      <file href="index.html"/>
+      <file href="css/fonts.css"/>
+      <file href="css/tokens.css"/>
+      <file href="css/layout.css"/>
+      <file href="css/block1.css"/>
+      <file href="css/block2.css"/>
+      <file href="css/block3.css"/>
+      <file href="js/scorm_bridge.js"/>
+      <file href="js/vendor/three.min.js"/>
+      <file href="js/bm_3d_core.js"/>
+      <file href="js/block1_data.js"/>
+      <file href="js/manuform_animator.js"/>
+      <file href="js/piecetile_animator.js"/>
+      <file href="js/block1_engine.js"/>
+      <file href="js/block2_case_data.js"/>
+      <file href="js/block2_cases_extra.js"/>
+      <file href="js/block2_engine.js"/>
+      <file href="js/block3_data.js"/>
+      <file href="js/block3_engine.js"/>
+      <file href="js/app.js"/>
+    </resource>
+  </resources>
+</manifest>
