@@ -29,6 +29,7 @@
       <file href="css/block1.css"/>
       <file href="css/block2.css"/>
       <file href="css/block3.css"/>
+      <file href="css/block4.css"/>
       <file href="js/scorm_bridge.js"/>
       <file href="js/vendor/three.min.js"/>
       <file href="js/bm_3d_core.js"/>
@@ -41,6 +42,8 @@
       <file href="js/block2_engine.js"/>
       <file href="js/block3_data.js"/>
       <file href="js/block3_engine.js"/>
+      <file href="js/block4_kb_data.js"/>
+      <file href="js/block4_kb_engine.js"/>
       <file href="js/app.js"/>
     </resource>
   </resources>

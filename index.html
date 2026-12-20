@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/block1.css" />
   <link rel="stylesheet" href="css/block2.css" />
   <link rel="stylesheet" href="css/block3.css" />
+  <link rel="stylesheet" href="css/block4.css" />
 </head>
 <body>
 
@@ -50,15 +51,15 @@
     <nav class="bm-nav" aria-label="Разделы тренажера">
       <button class="bm-nav-btn is-active" data-nav="hub">Главная</button>
       <button class="bm-nav-btn" data-nav="block1">
-        Блок 1 · Обучение
+        1 · Обучение
         <span id="nav-b1-badge" class="bm-nav-badge">0/8</span>
       </button>
       <button class="bm-nav-btn" data-nav="block2">
-        Блок 2 · Кейс-диалог
+        2 · Кейсы
         <span id="nav-b2-badge" class="bm-nav-badge">Кейс</span>
       </button>
       <button class="bm-nav-btn" data-nav="block3">
-        Блок 3 · Риторика
+        3 · Риторика
         <span id="nav-b3-badge" class="bm-nav-badge">0/4</span>
       </button>
     </nav>
@@ -91,7 +92,7 @@
           <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             <button class="bm-btn bm-btn--primary" data-nav="block1">Начать обучение →</button>
             <button class="bm-btn bm-btn--light" data-nav="block2">Кейс-диалог</button>
-            <button class="bm-btn bm-btn--light" data-nav="block3">Риторика МАНУФОРМ</button>
+            <button class="bm-btn bm-btn--light" data-nav="block3">Риторика</button>
           </div>
         </div>
 
@@ -178,6 +179,16 @@
   <!-- ==================== VIEW 3: BLOCK 3 ==================== -->
   <section id="view-block3" class="bm-view hidden"></section>
 
+  <!-- Floating Quick-Access Reference Button -->
+  <button id="bm-kb-fab" class="kb-fab" type="button" aria-label="Открыть справочник БМ" aria-expanded="false">
+    <span class="kb-fab-icon" aria-hidden="true">📖</span>
+    <span class="kb-fab-text">Справочник БМ</span>
+  </button>
+
+  <!-- Slide-Over Reference Drawer ("Справочник БМ") -->
+  <div id="bm-kb-backdrop" class="kb-backdrop hidden" aria-hidden="true"></div>
+  <aside id="bm-kb-drawer" class="kb-drawer hidden" role="dialog" aria-modal="true" aria-label="Справочник Борисовские Мануфактуры"></aside>
+
   <!-- Architectural Fullscreen Lightbox -->
   <div id="bm-lightbox" class="bm-lightbox hidden" role="dialog" aria-modal="true" aria-label="Просмотр изображения">
     <button id="bm-lightbox-close" class="bm-lightbox-close" aria-label="Закрыть просмотр">×</button>
@@ -199,6 +210,8 @@
   <script src="js/block2_engine.js"></script>
   <script src="js/block3_data.js"></script>
   <script src="js/block3_engine.js"></script>
+  <script src="js/block4_kb_data.js"></script>
+  <script src="js/block4_kb_engine.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

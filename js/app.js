@@ -233,6 +233,11 @@ window.BMApp = (function () {
       }
     });
 
+    const kbFab = document.getElementById('bm-kb-fab');
+    const kbBackdrop = document.getElementById('bm-kb-backdrop');
+    if (kbFab) kbFab.addEventListener('click', () => { if (window.BMKB) window.BMKB.toggle(); });
+    if (kbBackdrop) kbBackdrop.addEventListener('click', () => { if (window.BMKB) window.BMKB.close(); });
+
     // Global Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
@@ -240,9 +245,12 @@ window.BMApp = (function () {
 
       if (e.key === 'Escape') {
         if (isLightboxOpen()) { closeLightbox(); return; }
+        if (window.BMKB && window.BMKB.isOpen && window.BMKB.isOpen()) { window.BMKB.close(); return; }
         if (window.BMBlock2 && window.BMBlock2.closeOverlays) window.BMBlock2.closeOverlays();
         return;
       }
+
+      if (window.BMKB && window.BMKB.isOpen && window.BMKB.isOpen()) return;
 
       if (state.currentView === 'block1' && !isLightboxOpen()) {
         if (e.key === 'ArrowRight' && window.BMBlock1 && window.BMBlock1.stepModule) {
