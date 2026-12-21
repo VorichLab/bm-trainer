@@ -19,6 +19,7 @@
     <resource identifier="BM_RES_1" type="webcontent" adlcp:scormtype="sco" href="index.html">
       <file href="index.html"/>
       <file href="manifest.webmanifest"/>
+      <file href="bm-app-icon-180.png"/>
       <file href="apple-touch-icon.png"/>
       <file href="apple-touch-icon-precomposed.png"/>
       <file href="assets/icons/apple-touch-icon.png"/>
