@@ -39,6 +39,14 @@ window.BMBlock2 = (function () {
   let reconSlideIdx = 0;
   let foundReconPins = [];
   let activeReconPinId = null;
+  let reconAnswers = {}; // pinId -> { optId, ok, explain }
+  let reconShuffledOpts = {}; // pinId -> shuffled options
+
+  // Interactive diagnosis & client-oriented pitch builder state
+  let diagnosedRadicals = {}; // stakeholderId -> true
+  let diagSelections = {}; // stakeholderId -> optionId
+  let pitchSelections = {}; // blockId -> optionId
+  let pitchShuffledOpts = {}; // blockId -> shuffled options
 
   function getAllCases() {
     return [window.BM_BLOCK2_CASE, ...(window.BM_EXTRA_CASES || [])].filter(Boolean);
@@ -49,6 +57,7 @@ window.BMBlock2 = (function () {
   }
 
   function shuffle(arr) {
+    if (!Array.isArray(arr)) return [];
     const a = [...arr];
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -60,7 +69,7 @@ window.BMBlock2 = (function () {
   function getChoicesForNode(nodeId) {
     if (!shuffledChoicesMap[nodeId]) {
       const node = getCase().nodes[nodeId];
-      shuffledChoicesMap[nodeId] = node ? shuffle(node.choices) : [];
+      shuffledChoicesMap[nodeId] = node && Array.isArray(node.choices) ? shuffle(node.choices) : [];
     }
     return shuffledChoicesMap[nodeId];
   }
@@ -115,11 +124,21 @@ window.BMBlock2 = (function () {
     criteriaScores = {};
     lastFeedback = null;
     mistakesLog = [];
+    diagnosedRadicals = {};
+    diagSelections = {};
+    pitchSelections = {};
+    pitchShuffledOpts = {};
     drawerOpen = false;
     albumOpen = false;
     reconSlideIdx = 0;
     foundReconPins = [];
     activeReconPinId = null;
+    reconAnswers = {};
+    reconShuffledOpts = {};
+    diagnosedRadicals = {};
+    diagSelections = {};
+    pitchSelections = {};
+    pitchShuffledOpts = {};
     const c = getCase();
     loyalty = {};
     Object.values(c.stakeholders).forEach((p) => { loyalty[p.id] = p.startLoyalty; });
@@ -138,6 +157,8 @@ window.BMBlock2 = (function () {
     reconSlideIdx = 0;
     foundReconPins = [];
     activeReconPinId = null;
+    reconAnswers = {};
+    reconShuffledOpts = {};
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -159,6 +180,10 @@ window.BMBlock2 = (function () {
     Object.values(c.stakeholders).forEach((p) => { loyalty[p.id] = p.startLoyalty; });
     lastFeedback = null;
     mistakesLog = [];
+    diagnosedRadicals = {};
+    diagSelections = {};
+    pitchSelections = {};
+    pitchShuffledOpts = {};
     drawerOpen = false;
     albumOpen = false;
     albumTab = c.meta.dossier && c.meta.dossier.length ? 'dossier' : 'refs';
@@ -287,8 +312,171 @@ window.BMBlock2 = (function () {
     }
   }
 
+  function submitDiagnosis() {
+    if (isTyping) return;
+    stopTimer();
+    const c = getCase();
+    const node = c.nodes[currentNodeId];
+    if (!node || node.type !== 'diagnose') return;
+    const targets = node.targets || [];
+    if (targets.some((t) => !diagSelections[t.stakeholderId])) return;
+
+    let correctCount = 0;
+    const notes = [];
+    lastLoyaltyDeltas = {};
+    deltaSeq++;
+
+    targets.forEach((t) => {
+      const ok = diagSelections[t.stakeholderId] === t.correct;
+      diagnosedRadicals[t.stakeholderId] = true;
+      if (ok) {
+        correctCount++;
+        if (loyalty[t.stakeholderId] !== undefined) {
+          loyalty[t.stakeholderId] = Math.min(100, loyalty[t.stakeholderId] + 4);
+          lastLoyaltyDeltas[t.stakeholderId] = { delta: +4, seq: deltaSeq };
+        }
+      }
+      notes.push(`${ok ? '✓' : '×'} ${t.explain}`);
+    });
+
+    const pts = correctCount === targets.length ? 2 : correctCount >= Math.ceil(targets.length / 2) ? 1 : 0;
+    if (node.scoreKey) criteriaScores[node.scoreKey] = pts;
+
+    history.push({
+      kind: 'player',
+      sender: 'Вы · Диагностика команды ЛПР',
+      text: targets.map((t) => {
+        const picked = t.options.find((o) => o.id === diagSelections[t.stakeholderId]);
+        return `${c.stakeholders[t.stakeholderId].name}: ${picked ? picked.label : '—'}`;
+      }).join(' · '),
+      isNew: true,
+    });
+
+    lastFeedback = {
+      type: pts === 2 ? 'ok' : pts === 1 ? 'warn' : 'err',
+      title: `Диагностика радикалов: ${correctCount} из ${targets.length} (+${pts}/2)`,
+      text: notes.join('<br/>'),
+    };
+    if (pts < 2) {
+      mistakesLog.push({
+        stage: node.stage,
+        title: lastFeedback.title,
+        detail: notes.join(' '),
+      });
+    }
+
+    const nextNode = c.nodes[node.next];
+    currentNodeId = node.next;
+    isTyping = true;
+    typingSpeaker = nextNode ? nextNode.speaker : null;
+    render();
+    const scrollFeed = () => {
+      const feed = document.getElementById('b2-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    };
+    setTimeout(scrollFeed, 25);
+    typingTimerId = setTimeout(() => {
+      clearTypingTimer();
+      pushNodeToHistory(currentNodeId);
+      render();
+      startTimer();
+      setTimeout(scrollFeed, 35);
+    }, 360);
+  }
+
+  function submitPitchBuilder() {
+    if (isTyping) return;
+    stopTimer();
+    const c = getCase();
+    const node = c.nodes[currentNodeId];
+    if (!node || node.type !== 'pitch_builder') return;
+    const blocks = node.blocks || [];
+    if (blocks.some((b) => !pitchSelections[b.id])) return;
+
+    let rawSum = 0;
+    const maxRaw = blocks.length * 2;
+    const lines = [];
+    const notes = [];
+    lastLoyaltyDeltas = {};
+    deltaSeq++;
+
+    blocks.forEach((b) => {
+      const opt = b.options.find((o) => o.id === pitchSelections[b.id]);
+      if (!opt) return;
+      rawSum += opt.pts || 0;
+      const sh = c.stakeholders[b.stakeholderId];
+      lines.push(`<strong>${sh ? sh.name : b.title}:</strong> ${opt.text}`);
+      if (opt.loyalty) {
+        Object.entries(opt.loyalty).forEach(([k, delta]) => {
+          if (loyalty[k] !== undefined) {
+            loyalty[k] = Math.max(0, Math.min(100, loyalty[k] + delta));
+            lastLoyaltyDeltas[k] = { delta, seq: deltaSeq };
+          }
+        });
+      }
+      notes.push(`${opt.kind === 'ok' ? '✓' : opt.kind === 'warn' ? '!' : '×'} ${b.title} — ${opt.label}`);
+    });
+
+    const pts = rawSum === maxRaw ? 2 : rawSum >= Math.ceil(maxRaw * 0.6) ? 1 : 0;
+    if (node.scoreKey) criteriaScores[node.scoreKey] = pts;
+
+    lastUnlockedCrm = [];
+    if (node.unlockCrm) {
+      node.unlockCrm.forEach((fid) => {
+        if (!unlockedCrm.includes(fid)) {
+          unlockedCrm.push(fid);
+          lastUnlockedCrm.push(fid);
+        }
+      });
+    }
+
+    history.push({
+      kind: 'player',
+      sender: 'Вы · Клиентоориентированное предложение',
+      text: lines.join('<br/>'),
+      isNew: true,
+    });
+
+    lastFeedback = {
+      type: pts === 2 ? 'ok' : pts === 1 ? 'warn' : 'err',
+      title: pts === 2
+        ? 'Адресная презентация попала в каждого ЛПР (+2/2)!'
+        : pts === 1
+        ? 'Частично адресное предложение (+1/2)'
+        : 'Типовая презентация мимо потребностей (0/2)',
+      text: notes.join('<br/>'),
+    };
+    if (pts < 2) {
+      mistakesLog.push({
+        stage: node.stage,
+        title: lastFeedback.title,
+        detail: notes.join(' '),
+      });
+    }
+
+    const nextNode = c.nodes[node.next];
+    currentNodeId = node.next;
+    isTyping = true;
+    typingSpeaker = nextNode ? nextNode.speaker : null;
+    render();
+    const scrollFeed = () => {
+      const feed = document.getElementById('b2-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    };
+    setTimeout(scrollFeed, 25);
+    typingTimerId = setTimeout(() => {
+      clearTypingTimer();
+      pushNodeToHistory(currentNodeId);
+      render();
+      startTimer();
+      setTimeout(scrollFeed, 35);
+    }, 420);
+  }
+
   function pickByIndex(idx) {
-    if (screen !== 'dialogue' || albumOpen) return;
+    if (screen !== 'dialogue' || albumOpen || isTyping) return;
+    const node = getCase().nodes[currentNodeId];
+    if (!node || !node.choices || node.type) return;
     const list = getChoicesForNode(currentNodeId);
     if (list && list[idx]) selectChoice(list[idx].id);
   }
@@ -454,8 +642,7 @@ window.BMBlock2 = (function () {
               <div class="b2-person-mini">
                 <strong>${p.name}</strong>
                 <span>${p.role}</span>
-                ${mode === 'learning' && p.radical ? `<span class="b2-radical-pill is-dark">${p.radical}</span>` : ''}
-                ${mode === 'learning' && p.radicalTip ? `<div style="font-size: 0.76rem; color: rgba(243,241,236,0.72); margin-top: 0.25rem;">${p.radicalTip}</div>` : ''}
+                <span class="b2-radical-pill is-dark is-unknown-dark">Радикал и мотивы: выясните в диалоге</span>
               </div>`
               )
               .join('')}
@@ -516,18 +703,36 @@ window.BMBlock2 = (function () {
           </div>
 
           <div class="b2-recon-side">
-            ${
-              activePin && foundReconPins.includes(activePin.id)
-                ? `<div class="b2-recon-insight">
-                    <div class="bm-kicker" style="color: var(--bm-teal);">Зацепка ${activePin.badge} найдена</div>
-                    <h3 class="bm-serif" style="font-size: 1.25rem; margin: 0.3rem 0 0.55rem;">${activePin.title}</h3>
-                    <p style="font-size: 0.9rem; line-height: 1.55; color: var(--bm-graphite-soft);">${activePin.text}</p>
-                  </div>`
-                : `<div class="b2-recon-insight is-hint">
-                    <div class="bm-kicker">Подсказка</div>
-                    <p style="font-size: 0.9rem; line-height: 1.55; margin-top: 0.35rem;">Нажмите на <strong>пульсирующую точку</strong> на документе, чтобы вскрыть риск или конкурентное преимущество БМ до входа в переговорную.</p>
-                  </div>`
-            }
+            ${(() => {
+              if (!activePin) {
+                return `<div class="b2-recon-insight is-hint">
+                  <div class="bm-kicker">Разведка исходников</div>
+                  <p style="font-size: 0.9rem; line-height: 1.55; margin-top: 0.35rem;">Нажмите на <strong>пульсирующую точку</strong> на документе и выберите верный вывод. Это подготовит вас к сбору информации на встрече.</p>
+                </div>`;
+              }
+              if (activePin.options && activePin.options.length) {
+                if (!reconShuffledOpts[activePin.id]) reconShuffledOpts[activePin.id] = shuffle(activePin.options);
+                const opts = reconShuffledOpts[activePin.id];
+                const ans = reconAnswers[activePin.id];
+                return `<div class="b2-recon-insight ${ans && ans.ok ? '' : 'is-hint'}">
+                  <div class="bm-kicker" style="color: var(--bm-teal);">Точка ${activePin.badge} · ${activePin.title}</div>
+                  <p style="font-size: 0.9rem; font-weight: 600; line-height: 1.45; margin: 0.4rem 0 0.7rem;">${activePin.question}</p>
+                  <div class="b2-recon-opts">
+                    ${opts.map((o) => {
+                      const picked = ans && ans.optId === o.id;
+                      const cls = picked ? (o.ok ? 'is-ok' : 'is-err') : '';
+                      return `<button class="b2-recon-opt ${cls}" data-recon-opt="${o.id}" data-pin-id="${activePin.id}">${o.text}</button>`;
+                    }).join('')}
+                  </div>
+                  ${ans ? `<div class="b2-recon-explain ${ans.ok ? 'is-ok' : 'is-err'}">${ans.explain}</div>` : ''}
+                </div>`;
+              }
+              return `<div class="b2-recon-insight">
+                <div class="bm-kicker" style="color: var(--bm-teal);">Зацепка ${activePin.badge} найдена</div>
+                <h3 class="bm-serif" style="font-size: 1.25rem; margin: 0.3rem 0 0.55rem;">${activePin.title}</h3>
+                <p style="font-size: 0.9rem; line-height: 1.55; color: var(--bm-graphite-soft);">${activePin.text || ''}</p>
+              </div>`;
+            })()}
             <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.55rem;">
               <button class="bm-btn bm-btn--primary" id="b2-recon-enter">Войти в переговорную с досье →</button>
               <button class="bm-btn bm-btn--sm" id="b2-recon-back">← Назад к описанию кейса</button>
@@ -554,15 +759,22 @@ window.BMBlock2 = (function () {
                 const barCls = val < 40 ? 'is-low' : val < 65 ? 'is-mid' : '';
                 const speaking = (isTyping && typingSpeaker === p.id) || (!isTyping && node && node.speaker === p.id);
                 const dObj = lastLoyaltyDeltas[p.id];
+                const isDiag = !!diagnosedRadicals[p.id];
                 return `
-                <div class="b2-stakeholder ${speaking ? 'is-speaking' : ''}" ${mode === 'learning' && p.radicalTip ? `title="${p.radicalTip.replace(/"/g, '&quot;')}"` : ''}>
+                <div class="b2-stakeholder ${speaking ? 'is-speaking' : ''}" ${isDiag && p.radicalTip ? `title="${p.radicalTip.replace(/"/g, '&quot;')}"` : ''}>
                   ${dObj ? `<span class="b2-delta-pop ${dObj.delta > 0 ? 'is-pos' : 'is-neg'}" data-seq="${dObj.seq}">${dObj.delta > 0 ? '+' : ''}${dObj.delta}%</span>` : ''}
                   <div class="b2-sh-head">
                     <div class="b2-avatar">${p.initials}</div>
                     <div style="min-width:0;">
                       <div class="b2-sh-name">${p.name}</div>
                       <div class="b2-sh-role">${p.role}</div>
-                      ${mode === 'learning' && p.radical ? `<span class="b2-radical-pill">${p.radical}</span>` : ''}
+                      ${
+                        p.radical
+                          ? (isDiag
+                              ? `<span class="b2-radical-pill is-unlocked">${p.radical}</span>`
+                              : `<span class="b2-radical-pill is-unknown">Психотип: ?</span>`)
+                          : ''
+                      }
                     </div>
                   </div>
                   <div class="b2-loyalty-row">
@@ -608,29 +820,110 @@ window.BMBlock2 = (function () {
               : ''
           }
 
-          <!-- Player Response Options (Shuffled, no hints in Exam mode!) -->
-          <div class="b2-choices ${isTyping ? 'is-disabled' : ''}">
-            <div class="b2-choices-prompt">
-              <span>${isTyping ? 'Собеседник формулирует ответ…' : `Выберите вашу реплику (клавиши 1–${choices.length}):`}</span>
-              <span>${mode === 'learning' ? 'Обучение (подсказки вкл.)' : 'Экзамен (стратегии скрыты)'}</span>
-            </div>
-            ${choices
-              .map(
-                (ch, idx) => `
-              <button class="b2-choice-btn" data-choice="${ch.id}" ${isTyping ? 'disabled' : ''}>
-                <span class="b2-choice-letter">${letters[idx]}</span>
-                <span>
-                  ${
-                    mode === 'learning'
-                      ? `<strong style="display: block; margin-bottom: 3px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--bm-teal);">${ch.label}</strong>`
-                      : ''
-                  }
-                  ${ch.text}
-                </span>
-              </button>`
-              )
-              .join('')}
-          </div>
+          <!-- Interactive Area: Diagnosis / Pitch Builder / Standard Choices -->
+          ${(() => {
+            if (node && node.type === 'diagnose') {
+              const allPicked = (node.targets || []).every((t) => !!diagSelections[t.stakeholderId]);
+              return `
+                <div class="b2-diag-box ${isTyping ? 'is-disabled' : ''}">
+                  <div class="b2-choices-prompt">
+                    <span>Определите ведущий радикал каждого участника по его речи:</span>
+                    <span>Этап 2 · Диагностика</span>
+                  </div>
+                  <div class="b2-diag-grid">
+                    ${(node.targets || []).map((t) => {
+                      const sh = c.stakeholders[t.stakeholderId];
+                      const sel = diagSelections[t.stakeholderId];
+                      return `
+                        <div class="b2-diag-card">
+                          <div class="b2-diag-head">
+                            <strong>${sh.name}</strong>
+                            <span>${sh.role}</span>
+                          </div>
+                          <div class="b2-diag-cue">${t.cue}</div>
+                          <div class="b2-diag-chips">
+                            ${t.options.map((o) => `
+                              <button class="b2-diag-chip ${sel === o.id ? 'is-selected' : ''}" data-diag-sh="${t.stakeholderId}" data-diag-opt="${o.id}">${o.label}</button>
+                            `).join('')}
+                          </div>
+                        </div>`;
+                    }).join('')}
+                  </div>
+                  <button class="bm-btn bm-btn--primary" id="b2-diag-submit" ${allPicked && !isTyping ? '' : 'disabled'} style="margin-top:0.85rem;">
+                    Зафиксировать портрет ЛПР и перейти к предложению →
+                  </button>
+                </div>`;
+            }
+
+            if (node && node.type === 'pitch_builder') {
+              const blocks = node.blocks || [];
+              const allPicked = blocks.every((b) => !!pitchSelections[b.id]);
+              return `
+                <div class="b2-pitch-builder ${isTyping ? 'is-disabled' : ''}">
+                  <div class="b2-choices-prompt">
+                    <span>Соберите клиентоориентированное (не типовое) предложение под каждого ЛПР:</span>
+                    <span>Карточка ПФ: ${unlockedCrm.length}/${c.crmFields.length}</span>
+                  </div>
+                  ${blocks.map((b) => {
+                    if (!pitchShuffledOpts[b.id]) pitchShuffledOpts[b.id] = shuffle(b.options);
+                    const opts = pitchShuffledOpts[b.id];
+                    const sh = c.stakeholders[b.stakeholderId];
+                    const sel = pitchSelections[b.id];
+                    return `
+                      <div class="b2-pitch-slot">
+                        <div class="b2-pitch-slot-head">
+                          <strong>${b.title}</strong>
+                          ${diagnosedRadicals[b.stakeholderId] && sh.radical ? `<span class="b2-radical-pill is-unlocked">${sh.radical}</span>` : ''}
+                          <span class="b2-pitch-goal">${b.goal}</span>
+                        </div>
+                        <div class="b2-pitch-opts">
+                          ${opts.map((o) => `
+                            <button class="b2-pitch-opt ${sel === o.id ? 'is-selected' : ''}" data-pitch-block="${b.id}" data-pitch-opt="${o.id}">
+                              ${mode === 'learning' ? `<span class="b2-pitch-lbl">${o.label}</span>` : ''}
+                              <span>${o.text}</span>
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>`;
+                  }).join('')}
+                  ${allPicked ? `
+                    <div class="b2-pitch-preview">
+                      <div class="bm-kicker" style="color:var(--bm-teal); margin-bottom:0.35rem;">Ваше собранное предложение готово к озвучке</div>
+                      ${blocks.map((b) => {
+                        const o = b.options.find((x) => x.id === pitchSelections[b.id]);
+                        return `<div style="font-size:0.84rem; margin-bottom:0.25rem;"><strong>${c.stakeholders[b.stakeholderId].name}:</strong> ${o.text}</div>`;
+                      }).join('')}
+                    </div>` : ''}
+                  <button class="bm-btn bm-btn--primary" id="b2-pitch-submit" ${allPicked && !isTyping ? '' : 'disabled'} style="margin-top:0.85rem;">
+                    Провести клиентоориентированную презентацию →
+                  </button>
+                </div>`;
+            }
+
+            return `
+              <div class="b2-choices ${isTyping ? 'is-disabled' : ''}">
+                <div class="b2-choices-prompt">
+                  <span>${isTyping ? 'Собеседник формулирует ответ…' : `Выберите вашу реплику (клавиши 1–${choices.length}):`}</span>
+                  <span>${mode === 'learning' ? 'Обучение (подсказки вкл.)' : 'Экзамен (стратегии скрыты)'}</span>
+                </div>
+                ${choices
+                  .map(
+                    (ch, idx) => `
+                  <button class="b2-choice-btn" data-choice="${ch.id}" ${isTyping ? 'disabled' : ''}>
+                    <span class="b2-choice-letter">${letters[idx]}</span>
+                    <span>
+                      ${
+                        mode === 'learning'
+                          ? `<strong style="display: block; margin-bottom: 3px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--bm-teal);">${ch.label}</strong>`
+                          : ''
+                      }
+                      ${ch.text}
+                    </span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>`;
+          })()}
         </div>
 
         <!-- Right Sidebar / Mobile Drawer: CRM Card -->
@@ -879,10 +1172,47 @@ window.BMBlock2 = (function () {
       btn.addEventListener('click', () => {
         const pid = btn.dataset.reconPin;
         activeReconPinId = pid;
-        if (!foundReconPins.includes(pid)) foundReconPins.push(pid);
+        const c = getCase();
+        const pin = (c.meta.recon || []).flatMap((s) => s.pins || []).find((p) => p.id === pid);
+        if (pin && (!pin.options || !pin.options.length) && !foundReconPins.includes(pid)) {
+          foundReconPins.push(pid);
+        }
         render();
       });
     });
+
+    container.querySelectorAll('[data-recon-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.pinId;
+        const oid = btn.dataset.reconOpt;
+        const c = getCase();
+        const pin = (c.meta.recon || []).flatMap((s) => s.pins || []).find((p) => p.id === pid);
+        if (!pin || !pin.options) return;
+        const opt = pin.options.find((o) => o.id === oid);
+        if (!opt) return;
+        reconAnswers[pid] = { optId: oid, ok: opt.ok, explain: opt.explain };
+        if (opt.ok && !foundReconPins.includes(pid)) foundReconPins.push(pid);
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-diag-sh]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        diagSelections[btn.dataset.diagSh] = btn.dataset.diagOpt;
+        render();
+      });
+    });
+    const diagSubmit = container.querySelector('#b2-diag-submit');
+    if (diagSubmit) diagSubmit.addEventListener('click', submitDiagnosis);
+
+    container.querySelectorAll('[data-pitch-block]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pitchSelections[btn.dataset.pitchBlock] = btn.dataset.pitchOpt;
+        render();
+      });
+    });
+    const pitchSubmit = container.querySelector('#b2-pitch-submit');
+    if (pitchSubmit) pitchSubmit.addEventListener('click', submitPitchBuilder);
 
     const nextCaseBtn = container.querySelector('#b2-next-case-btn');
     if (nextCaseBtn) {
