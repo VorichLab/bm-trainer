@@ -11,7 +11,7 @@
 
 window.BMBlock2 = (function () {
   let activeCaseId = 'zarechnaya';
-  let screen = 'briefing'; // 'briefing' | 'dialogue' | 'report'
+  let screen = 'briefing'; // 'briefing' | 'recon' | 'dialogue' | 'report'
   let mode = 'learning';   // 'learning' | 'exam'
   let timerEnabled = false;
   let timerLeft = 30;
@@ -21,12 +21,24 @@ window.BMBlock2 = (function () {
   let shuffledChoicesMap = {}; // nodeId -> shuffled array of choices
   let history = [];
   let unlockedCrm = [];
+  let lastUnlockedCrm = [];
   let loyalty = {};
+  let lastLoyaltyDeltas = {};
+  let deltaSeq = 0;
   let criteriaScores = {};
   let lastFeedback = null;
   let mistakesLog = [];
   let drawerOpen = false;
   let albumOpen = false;
+  let albumTab = 'dossier'; // 'dossier' | 'refs'
+  let isTyping = false;
+  let typingSpeaker = null;
+  let typingTimerId = null;
+
+  // Recon (pre-meeting blueprint & booklet hotspot inspection)
+  let reconSlideIdx = 0;
+  let foundReconPins = [];
+  let activeReconPinId = null;
 
   function getAllCases() {
     return [window.BM_BLOCK2_CASE, ...(window.BM_EXTRA_CASES || [])].filter(Boolean);
@@ -81,31 +93,66 @@ window.BMBlock2 = (function () {
     }, 1000);
   }
 
+  function clearTypingTimer() {
+    if (typingTimerId) {
+      clearTimeout(typingTimerId);
+      typingTimerId = null;
+    }
+    isTyping = false;
+    typingSpeaker = null;
+  }
+
   function reset(silent = false) {
     stopTimer();
+    clearTypingTimer();
     screen = 'briefing';
     currentNodeId = 's1_start';
     shuffledChoicesMap = {};
     history = [];
     unlockedCrm = [];
+    lastUnlockedCrm = [];
+    lastLoyaltyDeltas = {};
     criteriaScores = {};
     lastFeedback = null;
     mistakesLog = [];
     drawerOpen = false;
     albumOpen = false;
+    reconSlideIdx = 0;
+    foundReconPins = [];
+    activeReconPinId = null;
     const c = getCase();
     loyalty = {};
     Object.values(c.stakeholders).forEach((p) => { loyalty[p.id] = p.startLoyalty; });
     if (!silent) render();
   }
 
-  function startDialogue() {
+  function startRecon() {
+    const c = getCase();
+    if (!c.meta.recon || !c.meta.recon.length || mode === 'exam') {
+      startDialogue();
+      return;
+    }
+    stopTimer();
+    clearTypingTimer();
+    screen = 'recon';
+    reconSlideIdx = 0;
+    foundReconPins = [];
+    activeReconPinId = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function startDialogue(fromRecon = false) {
+    stopTimer();
+    clearTypingTimer();
     const c = getCase();
     screen = 'dialogue';
     currentNodeId = 's1_start';
     shuffledChoicesMap = {};
     history = [];
     unlockedCrm = [];
+    lastUnlockedCrm = [];
+    lastLoyaltyDeltas = {};
     criteriaScores = {};
     c.criteria.forEach((cr) => { criteriaScores[cr.id] = 0; });
     loyalty = {};
@@ -114,6 +161,14 @@ window.BMBlock2 = (function () {
     mistakesLog = [];
     drawerOpen = false;
     albumOpen = false;
+    albumTab = c.meta.dossier && c.meta.dossier.length ? 'dossier' : 'refs';
+    if (fromRecon && c.meta.recon) {
+      const totalPins = c.meta.recon.reduce((s, sl) => s + (sl.pins ? sl.pins.length : 0), 0);
+      history.push({
+        kind: 'system',
+        text: `Подготовка завершена: найдено ${foundReconPins.length} из ${totalPins} скрытых зацепок в чертежах и буклете APEX.`,
+      });
+    }
     pushNodeToHistory('s1_start');
     render();
     startTimer();
@@ -146,6 +201,7 @@ window.BMBlock2 = (function () {
   }
 
   function selectChoice(choiceId) {
+    if (isTyping) return;
     stopTimer();
     const c = getCase();
     const node = c.nodes[currentNodeId];
@@ -157,6 +213,7 @@ window.BMBlock2 = (function () {
       kind: 'player',
       sender: 'Вы · Руководитель проекта БМ',
       text: ch.text,
+      isNew: true,
     });
 
     if (ch.score) {
@@ -165,17 +222,24 @@ window.BMBlock2 = (function () {
       });
     }
 
+    lastLoyaltyDeltas = {};
+    deltaSeq++;
     if (ch.loyalty) {
       Object.entries(ch.loyalty).forEach(([k, delta]) => {
         if (loyalty[k] !== undefined) {
           loyalty[k] = Math.max(0, Math.min(100, loyalty[k] + delta));
+          if (delta !== 0) lastLoyaltyDeltas[k] = { delta, seq: deltaSeq };
         }
       });
     }
 
+    lastUnlockedCrm = [];
     if (ch.unlockCrm) {
       ch.unlockCrm.forEach((fid) => {
-        if (!unlockedCrm.includes(fid)) unlockedCrm.push(fid);
+        if (!unlockedCrm.includes(fid)) {
+          unlockedCrm.push(fid);
+          lastUnlockedCrm.push(fid);
+        }
       });
     }
 
@@ -202,14 +266,24 @@ window.BMBlock2 = (function () {
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
+      const nextNode = c.nodes[ch.next];
       currentNodeId = ch.next;
-      pushNodeToHistory(currentNodeId);
+      isTyping = true;
+      typingSpeaker = nextNode ? nextNode.speaker : null;
       render();
-      startTimer();
-      setTimeout(() => {
+      const scrollFeed = () => {
         const feed = document.getElementById('b2-feed');
         if (feed) feed.scrollTop = feed.scrollHeight;
-      }, 40);
+      };
+      setTimeout(scrollFeed, 25);
+
+      typingTimerId = setTimeout(() => {
+        clearTypingTimer();
+        pushNodeToHistory(currentNodeId);
+        render();
+        startTimer();
+        setTimeout(scrollFeed, 35);
+      }, 420);
     }
   }
 
@@ -285,7 +359,7 @@ window.BMBlock2 = (function () {
             ${
               screen === 'dialogue'
                 ? `<button class="bm-btn bm-btn--light bm-btn--sm b2-drawer-toggle" id="b2-drawer-btn">📋 ПФ ${unlockedCrm.length}/${c.crmFields.length}</button>
-                   ${mode === 'learning' ? `<button class="bm-btn bm-btn--primary bm-btn--sm" id="b2-album-btn">📁 Альбом БМ</button>` : ''}
+                   <button class="bm-btn bm-btn--primary bm-btn--sm" id="b2-album-btn">📁 Материалы</button>
                    ${timerEnabled && mode === 'exam' ? `<span id="b2-timer-pill" class="b2-timer-pill ${timerLeft <= 8 ? 'is-urgent' : ''}">⏱ ${timerLeft} сек</span>` : ''}`
                 : ''
             }
@@ -297,9 +371,9 @@ window.BMBlock2 = (function () {
           </div>
         </div>
 
-        ${screen === 'briefing' ? renderBriefing(c) : screen === 'dialogue' ? renderDialogue(c, currentNode) : renderReport(c)}
+        ${screen === 'briefing' ? renderBriefing(c) : screen === 'recon' ? renderRecon(c) : screen === 'dialogue' ? renderDialogue(c, currentNode) : renderReport(c)}
 
-        ${albumOpen ? renderAlbumModal() : ''}
+        ${albumOpen ? renderAlbumModal(c) : ''}
         <div class="b2-backdrop ${drawerOpen ? 'is-open' : ''}" id="b2-backdrop"></div>
       </div>
     `;
@@ -361,8 +435,13 @@ window.BMBlock2 = (function () {
               </div>
             </div>
 
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.4rem;">
-              <button class="bm-btn bm-btn--primary" id="b2-start-btn">Войти в переговорную →</button>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.4rem;">
+              ${
+                c.meta.recon && c.meta.recon.length && mode === 'learning'
+                  ? `<button class="bm-btn bm-btn--primary" id="b2-recon-btn">🔍 Изучить исходники (Разведка) →</button>
+                     <button class="bm-btn" id="b2-start-btn">Сразу в переговорную</button>`
+                  : `<button class="bm-btn bm-btn--primary" id="b2-start-btn">Войти в переговорную →</button>`
+              }
               <button class="bm-btn" id="b2-back-b1">Повторить теорию в Блоке 1</button>
             </div>
           </div>
@@ -375,6 +454,8 @@ window.BMBlock2 = (function () {
               <div class="b2-person-mini">
                 <strong>${p.name}</strong>
                 <span>${p.role}</span>
+                ${mode === 'learning' && p.radical ? `<span class="b2-radical-pill is-dark">${p.radical}</span>` : ''}
+                ${mode === 'learning' && p.radicalTip ? `<div style="font-size: 0.76rem; color: rgba(243,241,236,0.72); margin-top: 0.25rem;">${p.radicalTip}</div>` : ''}
               </div>`
               )
               .join('')}
@@ -383,6 +464,73 @@ window.BMBlock2 = (function () {
               • Итоговый балл: <strong>≥ 75%</strong> (${c.criteria.length} критериев × 0/1/2 = ${c.criteria.length * 2} б.)<br/>
               • <strong>Вето по лояльности:</strong> ни один участник не должен упасть ниже ${c.loyaltyVeto || 35}%.<br/>
               • Варианты ответов перемешиваются; в режиме «Экзамен» тактические подсказки скрыты.
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRecon(c) {
+    const slides = c.meta.recon || [];
+    const cur = slides[reconSlideIdx] || slides[0];
+    if (!cur) return '';
+    const allPins = slides.flatMap((s) => s.pins || []);
+    const foundCount = allPins.filter((p) => foundReconPins.includes(p.id)).length;
+    const totalCount = allPins.length;
+    const pct = totalCount ? Math.round((foundCount / totalCount) * 100) : 100;
+    const activePin = (cur.pins || []).find((p) => p.id === activeReconPinId) || (cur.pins && cur.pins[0]);
+
+    return `
+      <div class="b2-recon">
+        <div class="b2-recon-head">
+          <div>
+            <div class="bm-kicker">Подготовка к встрече · Разведка исходников</div>
+            <h2 class="bm-serif" style="font-size: var(--text-xl); margin-top: 0.2rem;">Найдите ${totalCount} тактические зацепки в документах проекта</h2>
+          </div>
+          <div class="b2-recon-prog">
+            <span>Найдено: <strong>${foundCount} / ${totalCount}</strong></span>
+            <div class="b2-recon-bar"><span style="width: ${pct}%"></span></div>
+          </div>
+        </div>
+
+        <div class="b2-recon-tabs">
+          ${slides
+            .map((sl, i) => {
+              const done = (sl.pins || []).every((p) => foundReconPins.includes(p.id));
+              return `<button class="b2-recon-tab ${i === reconSlideIdx ? 'is-active' : ''} ${done ? 'is-done' : ''}" data-recon-slide="${i}">${done ? '✓ ' : ''}${sl.label}</button>`;
+            })
+            .join('')}
+        </div>
+
+        <div class="b2-recon-grid">
+          <div class="b2-recon-stage">
+            <img src="${cur.img}" alt="${cur.label}" data-lightbox="1" />
+            ${(cur.pins || [])
+              .map((pin) => {
+                const isFound = foundReconPins.includes(pin.id);
+                const isAct = activePin && activePin.id === pin.id;
+                return `<button class="b2-hotspot ${isFound ? 'is-found' : ''} ${isAct ? 'is-active' : ''}" style="left:${pin.x}%; top:${pin.y}%;" data-recon-pin="${pin.id}" aria-label="${pin.title}">${isFound ? '✓' : pin.badge}</button>`;
+              })
+              .join('')}
+          </div>
+
+          <div class="b2-recon-side">
+            ${
+              activePin && foundReconPins.includes(activePin.id)
+                ? `<div class="b2-recon-insight">
+                    <div class="bm-kicker" style="color: var(--bm-teal);">Зацепка ${activePin.badge} найдена</div>
+                    <h3 class="bm-serif" style="font-size: 1.25rem; margin: 0.3rem 0 0.55rem;">${activePin.title}</h3>
+                    <p style="font-size: 0.9rem; line-height: 1.55; color: var(--bm-graphite-soft);">${activePin.text}</p>
+                  </div>`
+                : `<div class="b2-recon-insight is-hint">
+                    <div class="bm-kicker">Подсказка</div>
+                    <p style="font-size: 0.9rem; line-height: 1.55; margin-top: 0.35rem;">Нажмите на <strong>пульсирующую точку</strong> на документе, чтобы вскрыть риск или конкурентное преимущество БМ до входа в переговорную.</p>
+                  </div>`
+            }
+            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.55rem;">
+              <button class="bm-btn bm-btn--primary" id="b2-recon-enter">Войти в переговорную с досье →</button>
+              <button class="bm-btn bm-btn--sm" id="b2-recon-back">← Назад к описанию кейса</button>
             </div>
           </div>
         </div>
@@ -404,14 +552,17 @@ window.BMBlock2 = (function () {
               .map((p) => {
                 const val = loyalty[p.id];
                 const barCls = val < 40 ? 'is-low' : val < 65 ? 'is-mid' : '';
-                const speaking = node && node.speaker === p.id;
+                const speaking = (isTyping && typingSpeaker === p.id) || (!isTyping && node && node.speaker === p.id);
+                const dObj = lastLoyaltyDeltas[p.id];
                 return `
-                <div class="b2-stakeholder ${speaking ? 'is-speaking' : ''}">
+                <div class="b2-stakeholder ${speaking ? 'is-speaking' : ''}" ${mode === 'learning' && p.radicalTip ? `title="${p.radicalTip.replace(/"/g, '&quot;')}"` : ''}>
+                  ${dObj ? `<span class="b2-delta-pop ${dObj.delta > 0 ? 'is-pos' : 'is-neg'}" data-seq="${dObj.seq}">${dObj.delta > 0 ? '+' : ''}${dObj.delta}%</span>` : ''}
                   <div class="b2-sh-head">
                     <div class="b2-avatar">${p.initials}</div>
-                    <div>
+                    <div style="min-width:0;">
                       <div class="b2-sh-name">${p.name}</div>
                       <div class="b2-sh-role">${p.role}</div>
+                      ${mode === 'learning' && p.radical ? `<span class="b2-radical-pill">${p.radical}</span>` : ''}
                     </div>
                   </div>
                   <div class="b2-loyalty-row">
@@ -430,12 +581,20 @@ window.BMBlock2 = (function () {
               .map((m) => {
                 if (m.kind === 'system') return `<div class="b2-msg b2-msg--system">${m.text}</div>`;
                 return `
-                <div class="b2-msg b2-msg--${m.kind}">
+                <div class="b2-msg b2-msg--${m.kind} ${m.isNew ? 'is-new' : ''}">
                   <div class="b2-msg-sender">${m.sender}</div>
                   <div class="b2-msg-text">${m.text}</div>
                 </div>`;
               })
               .join('')}
+            ${
+              isTyping && typingSpeaker && c.stakeholders[typingSpeaker]
+                ? `<div class="b2-typing-bubble">
+                    <span class="b2-typing-dots"><i></i><i></i><i></i></span>
+                    <span>${c.stakeholders[typingSpeaker].name} отвечает…</span>
+                  </div>`
+                : ''
+            }
           </div>
 
           <!-- Coaching Feedback (Learning Mode only) -->
@@ -450,15 +609,15 @@ window.BMBlock2 = (function () {
           }
 
           <!-- Player Response Options (Shuffled, no hints in Exam mode!) -->
-          <div class="b2-choices">
+          <div class="b2-choices ${isTyping ? 'is-disabled' : ''}">
             <div class="b2-choices-prompt">
-              <span>Выберите вашу реплику (клавиши 1–${choices.length}):</span>
+              <span>${isTyping ? 'Собеседник формулирует ответ…' : `Выберите вашу реплику (клавиши 1–${choices.length}):`}</span>
               <span>${mode === 'learning' ? 'Обучение (подсказки вкл.)' : 'Экзамен (стратегии скрыты)'}</span>
             </div>
             ${choices
               .map(
                 (ch, idx) => `
-              <button class="b2-choice-btn" data-choice="${ch.id}">
+              <button class="b2-choice-btn" data-choice="${ch.id}" ${isTyping ? 'disabled' : ''}>
                 <span class="b2-choice-letter">${letters[idx]}</span>
                 <span>
                   ${
@@ -488,8 +647,9 @@ window.BMBlock2 = (function () {
               ${c.crmFields
                 .map((f) => {
                   const ok = unlockedCrm.includes(f.id);
+                  const fresh = lastUnlockedCrm.includes(f.id);
                   return `
-                  <div class="b2-crm-field ${ok ? 'is-unlocked' : ''}">
+                  <div class="b2-crm-field ${ok ? 'is-unlocked' : ''} ${fresh ? 'is-fresh' : ''}">
                     <div class="b2-crm-label">${f.label}</div>
                     <div class="b2-crm-val">${ok ? f.value : 'Скрыто — выясните в диалоге'}</div>
                   </div>`;
@@ -498,9 +658,9 @@ window.BMBlock2 = (function () {
             </div>
           </div>
 
-          <div style="background: var(--bm-white); border: 1px solid rgba(46,46,46,0.2); padding: 1rem;">
+          <div style="background: var(--bm-white); border: 1px solid rgba(46,46,46,0.2); border-radius: var(--radius); padding: 1rem;">
             <div class="bm-kicker" style="margin-bottom: 0.5rem;">Визуал объекта</div>
-            <img src="${c.meta.hintImage}" alt="${c.meta.title}" data-lightbox style="width: 100%; height: 115px; object-fit: cover; margin-bottom: 0.5rem; cursor: zoom-in;" />
+            <img src="${c.meta.hintImage}" alt="${c.meta.title}" data-lightbox style="width: 100%; height: 115px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 0.5rem; cursor: zoom-in;" />
             <div style="font-size: 0.78rem; color: var(--bm-ash-dark);">${c.meta.hintCaption}</div>
           </div>
         </aside>
@@ -508,31 +668,54 @@ window.BMBlock2 = (function () {
     `;
   }
 
-  function renderAlbumModal() {
+  function renderAlbumModal(c) {
+    const hasDossier = c && c.meta && c.meta.dossier && c.meta.dossier.length > 0;
+    const showRefs = mode === 'learning';
+    const curTab = (!hasDossier || (albumTab === 'refs' && showRefs)) ? 'refs' : 'dossier';
+
     return `
       <div class="b2-album-modal" id="b2-album-modal">
         <div class="b2-album-panel">
           <div class="b2-album-head">
-            <span class="bm-serif" style="font-size: 1.35rem;">Альбом БМ · Быстрая аргументация</span>
+            <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
+              <span class="bm-serif" style="font-size: 1.3rem;">Материалы встречи</span>
+              <div class="b2-album-tabs">
+                ${hasDossier ? `<button class="b2-album-tab ${curTab === 'dossier' ? 'is-active' : ''}" data-album-tab="dossier">Исходники проекта (${c.meta.dossier.length})</button>` : ''}
+                ${showRefs ? `<button class="b2-album-tab ${curTab === 'refs' ? 'is-active' : ''}" data-album-tab="refs">Референсы БМ</button>` : ''}
+              </div>
+            </div>
             <button class="bm-btn bm-btn--light bm-btn--sm" id="b2-album-close">Закрыть ×</button>
           </div>
           <div class="b2-album-body">
-            <div class="b2-album-card">
-              <img src="assets/images/foriver_main.jpg" alt="FORIVER" data-lightbox />
-              <div class="b2-album-card-txt"><strong>FORIVER (INGRAD / APEX)</strong><br/>40–60 тыс. м², Брик Амараж, модуль с затиркой. Доказывает мощность и стабильность цвета.</div>
-            </div>
-            <div class="b2-album-card">
-              <img src="assets/images/champine_main.jpg" alt="CHAMPINE" data-lightbox />
-              <div class="b2-album-card-txt"><strong>CHAMPINE (APEX)</strong><br/>Брик Шампань, цельные развёрнутые и острые углы в зоне первых этажей.</div>
-            </div>
-            <div class="b2-album-card">
-              <img src="assets/images/forst_main.jpg" alt="FØRST" data-lightbox />
-              <div class="b2-album-card-txt"><strong>FØRST (FORMA / WALL)</strong><br/>Брик Форэ, 5-рядный модуль 1Р5 на колоннах — максимум скорости без подрезки.</div>
-            </div>
-            <div class="b2-album-card">
-              <img src="assets/images/bm_protect.jpg" alt="БМ Протект и контроль цвета" data-lightbox style="object-fit: contain; background: #2E2E2E;" />
-              <div class="b2-album-card-txt"><strong>Контроль цвета и высолов</strong><br/>Немецкие пигменты, 2 подписанных эталонных планшета из промзаливки + БМ Жуантюр + БМ Протект (F200).</div>
-            </div>
+            ${
+              curTab === 'dossier' && hasDossier
+                ? c.meta.dossier
+                    .map(
+                      (doc) => `
+                  <div class="b2-album-card">
+                    <img src="${doc.img}" alt="${doc.title}" data-lightbox style="cursor: zoom-in; background: #fff;" />
+                    <div class="b2-album-card-txt"><strong>${doc.title}</strong><br/>${doc.caption}</div>
+                  </div>`
+                    )
+                    .join('')
+                : `
+                  <div class="b2-album-card">
+                    <img src="assets/images/foriver_main.jpg" alt="FORIVER" data-lightbox />
+                    <div class="b2-album-card-txt"><strong>FORIVER (INGRAD / APEX)</strong><br/>40–60 тыс. м², Брик Амараж, модуль с затиркой. Доказывает мощность и стабильность цвета.</div>
+                  </div>
+                  <div class="b2-album-card">
+                    <img src="assets/images/champine_main.jpg" alt="CHAMPINE" data-lightbox />
+                    <div class="b2-album-card-txt"><strong>CHAMPINE (APEX)</strong><br/>Брик Шампань, цельные развёрнутые и острые углы в зоне первых этажей.</div>
+                  </div>
+                  <div class="b2-album-card">
+                    <img src="assets/images/forst_main.jpg" alt="FØRST" data-lightbox />
+                    <div class="b2-album-card-txt"><strong>FØRST (FORMA / WALL)</strong><br/>Брик Форэ, 5-рядный модуль 1Р5 на колоннах — максимум скорости без подрезки.</div>
+                  </div>
+                  <div class="b2-album-card">
+                    <img src="assets/images/bm_protect.jpg" alt="БМ Протект и контроль цвета" data-lightbox style="object-fit: contain; background: #2E2E2E;" />
+                    <div class="b2-album-card-txt"><strong>Контроль цвета и высолов</strong><br/>Немецкие пигменты, 2 подписанных эталонных планшета из промзаливки + БМ Жуантюр + БМ Протект (F200).</div>
+                  </div>`
+            }
           </div>
         </div>
       </div>
@@ -629,7 +812,12 @@ window.BMBlock2 = (function () {
             </div>
 
             <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.55rem;">
-              <button class="bm-btn bm-btn--primary" id="b2-copy-btn">📋 Скопировать отчёт (Telegram / ПФ)</button>
+              ${
+                c.nextCaseId
+                  ? `<button class="bm-btn bm-btn--primary" id="b2-next-case-btn" data-next-case="${c.nextCaseId}">Перейти к Этапу 2: ГК «Страна.Девелопмент» →</button>`
+                  : ''
+              }
+              <button class="bm-btn ${c.nextCaseId ? '' : 'bm-btn--primary'}" id="b2-copy-btn">📋 Скопировать отчёт (Telegram / ПФ)</button>
               <button class="bm-btn bm-btn--dark" id="b2-print-btn">🖨 Скачать PDF / Печать</button>
               <button class="bm-btn" id="b2-retry-btn">Пройти кейс заново</button>
               <button class="bm-btn" id="b2-go-b1">К другим кейсам / В Блок 1</button>
@@ -668,7 +856,49 @@ window.BMBlock2 = (function () {
     }
 
     const startBtn = container.querySelector('#b2-start-btn');
-    if (startBtn) startBtn.addEventListener('click', startDialogue);
+    if (startBtn) startBtn.addEventListener('click', () => startDialogue(false));
+
+    const reconBtn = container.querySelector('#b2-recon-btn');
+    if (reconBtn) reconBtn.addEventListener('click', startRecon);
+
+    const reconEnter = container.querySelector('#b2-recon-enter');
+    if (reconEnter) reconEnter.addEventListener('click', () => startDialogue(true));
+
+    const reconBack = container.querySelector('#b2-recon-back');
+    if (reconBack) reconBack.addEventListener('click', () => reset(false));
+
+    container.querySelectorAll('[data-recon-slide]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        reconSlideIdx = Number(btn.dataset.reconSlide);
+        activeReconPinId = null;
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-recon-pin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.reconPin;
+        activeReconPinId = pid;
+        if (!foundReconPins.includes(pid)) foundReconPins.push(pid);
+        render();
+      });
+    });
+
+    const nextCaseBtn = container.querySelector('#b2-next-case-btn');
+    if (nextCaseBtn) {
+      nextCaseBtn.addEventListener('click', () => {
+        activeCaseId = nextCaseBtn.dataset.nextCase;
+        reset(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    container.querySelectorAll('[data-album-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        albumTab = btn.dataset.albumTab;
+        render();
+      });
+    });
 
     const restartBtn = container.querySelector('#b2-restart');
     if (restartBtn) restartBtn.addEventListener('click', () => reset(false));
