@@ -370,8 +370,34 @@
   margin-bottom: 0.75rem;
 }
 
-.kb-rf-svg { width: 100%; height: auto; display: block; margin-bottom: 0.85rem; background: var(--bm-offwhite); border-radius: var(--radius); }
+.kb-rf-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-bottom: 0.85rem;
+  background: var(--bm-offwhite);
+  border-radius: var(--radius);
+  border: var(--border-light);
+}
 .kb-pin text { pointer-events: none; font-family: var(--font-body); }
+.kb-pin-label {
+  paint-order: stroke;
+  stroke: rgba(250, 249, 246, 0.94);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.kb-pin circle { transition: r 0.18s ease, fill 0.18s ease; }
+.kb-pin:hover .kb-pin-core { fill: #2F5C58; }
+.kb-pin:hover .kb-pin-halo { fill: rgba(47, 92, 88, 0.24); }
+@keyframes kbPinPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.65; }
+}
+.kb-pin.is-active .kb-pin-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kbPinPulse 2.4s ease-in-out infinite;
+}
 
 .kb-obj-media { height: 190px; border-radius: var(--radius); overflow: hidden; background: var(--bm-graphite); margin-bottom: 0.9rem; }
 .kb-obj-media img { width: 100%; height: 100%; object-fit: cover; }
